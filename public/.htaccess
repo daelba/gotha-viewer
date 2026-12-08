@@ -18,6 +18,8 @@ DirectoryIndex index.php
     # dvojitem rewrite virtualhostu ztraci, proto path predavame jako parametr).
     #   /family/Q135      -> index.php?family=Q135
     #   /api/person/Q135  -> index.php?api=person&id=Q135
+    #   /check            -> index.php?check=1
+    RewriteRule ^check/?$ index.php?check=1 [L,QSA]
     RewriteRule ^family/([A-Za-z0-9]+)/?$ index.php?family=$1 [L,QSA]
     RewriteRule ^api/person/([A-Za-z0-9]+)/?$ index.php?api=person&id=$1 [L,QSA]
     RewriteRule ^refresh/?$ index.php?refresh=1 [L,QSA]

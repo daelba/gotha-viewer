@@ -1,0 +1,64 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Kontrakt a validace výsledků šesti kontrol z gotha-api.
+ * Neplatný nebo neúplný JSON se nesmí zobrazit jako datově bezchybný stav.
+ */
+final class IntegrityReport
+{
+    /** @var array<string,array<int,string>> Kontroly v pořadí ze zadání. */
+    public const CHECKS = [
+        'duplicate_wikidata' => ['item1_qid', 'item2_qid', 'wikidata_id'],
+        'spouse_parent'      => ['item1_qid', 'item2_qid'],
+        'one_way_marriage'   => ['item1_qid', 'item2_qid'],
+        'multiple_births'    => ['item_qid', 'date1', 'date2'],
+        'multiple_deaths'    => ['item_qid', 'date1', 'date2'],
+        'birth_after_death'  => ['item_qid', 'birth_date', 'death_date'],
+    ];
+
+    /**
+     * @param array<string,mixed> $data Rozbalené data z gotha-api.
+     * @return array<string,array<int,array<string,string>>>
+     * @throws ApiException Při porušení kontraktu odpovědi.
+     */
+    public static function normalize(array $data): array
+    {
+        $checks = [];
+        foreach (self::CHECKS as $name => $fields) {
+            if (!array_key_exists($name, $data) || !is_array($data[$name])) {
+                throw self::invalidResponse();
+            }
+            $checks[$name] = [];
+            foreach ($data[$name] as $row) {
+                if (!is_array($row)) {
+                    throw self::invalidResponse();
+                }
+                $normalized = [];
+                foreach ($fields as $field) {
+                    $value = $row[$field] ?? null;
+                    if (!is_string($value) || trim($value) === '') {
+                        throw self::invalidResponse();
+                    }
+                    $value = trim($value);
+                    $isQid = $field === 'wikidata_id' || substr($field, -4) === '_qid';
+                    if ($isQid && preg_match('/^Q[1-9][0-9]*$/', $value) !== 1) {
+                        throw self::invalidResponse();
+                    }
+                    $normalized[$field] = $value;
+                }
+                $checks[$name][] = $normalized;
+            }
+        }
+        return $checks;
+    }
+
+    private static function invalidResponse(): ApiException
+    {
+        return new ApiException(
+            ApiException::KIND_UPSTREAM,
+            'Neplatná odpověď kontroly integrity z Gotha API.',
+            502
+        );
+    }
+}

@@ -35,6 +35,7 @@ $repo = new FamilyRepository($api);
 // --- RESTful URL mapování ---
 // /                  → seznam rodů
 // /family/{QID}      → detail + strom rodu
+// /check             → kontrola integrity dat přes gotha-api
 // /api/person/{QID}  → JSON detail osoby (AJAX)
 // /refresh           → obnovit data (přeskočit cache v gotha-api) + návrat na Referer
 
@@ -48,12 +49,14 @@ $segs = $path === '' ? [] : explode('/', $path);
 // Jednotný zdroj routingu: preferuj $_GET (query-string rewrite z .htaccess),
 // fallback na segmenty z REQUEST_URI (vestavěný PHP server / index.php path).
 $route = $segs;
-if (isset($_GET['refresh']) || isset($_GET['family']) || isset($_GET['api'])) {
+if (isset($_GET['refresh']) || isset($_GET['family']) || isset($_GET['api']) || isset($_GET['check'])) {
     $route = [];
     if (isset($_GET['refresh'])) {
         $route = ['refresh'];
     } elseif (($_GET['api'] ?? '') !== '') {
         $route = ['api', (string) ($_GET['api'] ?? ''), (string) ($_GET['id'] ?? '')];
+    } elseif (isset($_GET['check'])) {
+        $route = ['check'];
     } elseif (isset($_GET['family'])) {
         $route = ['family', (string) $_GET['family']];
     }
@@ -80,6 +83,18 @@ if ($route && $route[0] === 'refresh') {
 if ($route && $route[0] === 'api' && ($route[1] ?? '') === 'person') {
     $_GET['id'] = $route[2] ?? '';
     ApiController::person();
+    exit;
+}
+
+if ($route && $route[0] === 'check') {
+    $_GET['check'] = '1';
+    try {
+        $checks = $api->integrity();
+        $content = View::render('check', ['checks' => $checks]);
+    } catch (ApiException $e) {
+        $content = '<p class="flash flash-error">' . e(t('error.endpoint')) . '</p>';
+    }
+    echo View::render('layout', ['content' => $content, 'title' => t('integrity.title')]);
     exit;
 }
 

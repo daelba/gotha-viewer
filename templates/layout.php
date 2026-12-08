@@ -8,7 +8,8 @@ if ($base === '\\' || $base === '.') {
 }
 // Cíl tlačítka „Aktualizovat data" – aktuální stránka (nelze spoléhat na
 // Referer, proxy nasazuje Referrer-Policy: no-referrer).
-$refreshBack = '/';
+$isIntegrity = isset($_GET['check']);
+$refreshBack = $isIntegrity ? '/check' : '/';
 $famId = $_GET['family'] ?? '';
 if (is_string($famId) && preg_match('/^Q[1-9][0-9]*$/', $famId) === 1) {
     $refreshBack = '/family/' . $famId;
@@ -26,11 +27,15 @@ if (is_string($famId) && preg_match('/^Q[1-9][0-9]*$/', $famId) === 1) {
     <header class="site-header">
         <h1><a href="<?= e($base) ?>/"><?= e(t('app.title')) ?></a></h1>
         <p class="subtitle"><?= e(t('app.subtitle')) ?></p>
+        <nav class="main-nav" aria-label="<?= e(t('app.title')) ?>">
+            <a href="<?= e($base) ?>/"><?= e(t('nav.families')) ?></a>
+            <a href="<?= e($base) ?>/check"<?= $isIntegrity ? ' class="active" aria-current="page"' : '' ?>><?= e(t('nav.integrity')) ?></a>
+        </nav>
         <nav class="lang-switch">
             <?php foreach (I18n::LANGS as $l):
                 $flag = $base . '/icons/flag-' . $l . '.svg';
                 $active = $lang === $l ? ' class="active"' : '';
-                $href = $base . '/?lang=' . $l;
+                $href = $base . $refreshBack . '?lang=' . $l;
             ?>
                 <a<?= $active ?> href="<?= e($href) ?>" title="<?= e(t('lang.' . $l)) ?>">
                     <img src="<?= e($flag) ?>" alt="<?= e($l) ?>" width="20" height="15">

@@ -80,6 +80,9 @@ Viewer se připojuje na **gotha-api** (cachující proxy nad gotha.wikibase.clou
 Výchozí URL je vestavěná v `src/ApiClient.php`; v `.env` lze přepsat klíčem
 `API_BASE=https://tools.daelba.eu/gotha/api/v1` (bez koncového lomítka).
 Slovník je v `src/I18n.php`. SPARQL dotazy viewer neskládá – nic dalšího se nemění.
+Stránka `/check` vyžaduje `gotha-api` s endpointem `GET /v1/integrity` (všechny
+kontroly, normalizované QID/data a denní cache). Při nasazování proto nejprve
+aktualizujte API a ověřte jeho kontrakt, teprve potom viewer.
 
 ## Kontrola po nasazení
 
@@ -89,9 +92,15 @@ Slovník je v `src/I18n.php`. SPARQL dotazy viewer neskládá – nic dalšího 
 4. Výběr jazyka (vlaječky) – stránka se překreslí.
 5. „Aktualizovat data" – pošle `?force=1` do gotha-api a znovu načte data.
 
+6. Otevřít `/check` – všech šest sekcí se načte z `gotha-api`; prázdná kontrola má
+   zobrazit stav bez nálezů, QID a Wikidata ID mají fungovat jako odkazy.
+   „Aktualizovat data“ má směřovat zpět na `/check?force=1`.
+
 ## Smoke testy
 
 ```bash
 # rychlý test dostupnosti (z rootu projektu)
 bash tests/smoke/smoke.sh http://localhost/gotha-viewer/public
+# statické PHP testy proti vlastnímu testovacímu kontejneru bez produkčního exec:
+GOTHA_VIEWER_TEST_CONTAINER=muj-kontejner bash tests/smoke/smoke.sh http://localhost:8080
 ```

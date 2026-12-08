@@ -88,6 +88,17 @@ final class ApiClient
         return is_array($rows) ? $rows : [];
     }
 
+    /** @return array<string,array<int,array<string,string>>> */
+    public function integrity(): array
+    {
+        $response = $this->get('/integrity');
+        $data = $response['data'] ?? null;
+        if (!is_array($data)) {
+            throw new ApiException(ApiException::KIND_UPSTREAM, 'Neplatná odpověď kontroly integrity z Gotha API.', 502);
+        }
+        return IntegrityReport::normalize($data);
+    }
+
     /** @return array<string,mixed>|null */
     public function entity(string $qid, string $lang = 'cs'): ?array
     {

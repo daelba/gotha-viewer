@@ -67,6 +67,19 @@ check_grep "Úvodní stránka obsahuje tabulku rodů" "$BASE/" "families-table"
 
 check "Přepnutí jazyka (de) vrací 200" "$BASE/?lang=de"
 
+check "Kontrola integrity vrací 200" "$BASE/check"
+integrity_html=$(curl -sS --max-time 40 "$BASE/check")
+for name in duplicate_wikidata spouse_parent one_way_marriage multiple_births multiple_deaths birth_after_death; do
+    if printf '%s' "$integrity_html" | grep -q "id=\"integrity-$name\""; then
+        echo "  OK   Kontrola integrity obsahuje sekci $name"
+    else
+        echo "  FAIL Kontrola integrity neobsahuje sekci $name"
+        FAIL=1
+    fi
+done
+check_grep "Kontrola integrity v angličtině" "$BASE/check?lang=en" "Data integrity checks"
+check_grep "Kontrola integrity v němčině" "$BASE/check?lang=de" "Datenintegrität prüfen"
+
 # Referenční rod pro testy: Q135 (Fuggerové z Babenhausenu) — má členy se vazbami,
 # takže ověří jak 200, tak obsah stromu.
 FAMILY_QID="Q135"
@@ -109,14 +122,16 @@ check "CSS je dostupné" "$BASE/css/style.css"
 check "JS je dostupné" "$BASE/js/app.js"
 check "Ikona Wikidata je dostupná" "$BASE/icons/wikidata.svg"
 
-# Statické TreeBuilder testy (regrese na konkrétních rodinách).
-# PHP CLI na hostu typicky není → testy se pouštějí v kontejneru gotha-viewer
-# (image obsahuje tests/); fallback je host php, jinak SKIP (ne FAIL).
+# Statické testy stromu a integrity.
+# PHP CLI na hostu typicky není → testy se pouštějí v kontejneru gotha-viewer.
+# Pro izolované testování lze kontejner přepsat GOTHA_VIEWER_TEST_CONTAINER.
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 php_run() {
     local name="$1"
-    if docker compose -f "$PROJECT_ROOT/docker-compose.yml" ps --services --filter status=running 2>/dev/null \
+    if [ -n "${GOTHA_VIEWER_TEST_CONTAINER:-}" ]; then
+        docker exec "$GOTHA_VIEWER_TEST_CONTAINER" php "/var/www/html/tests/smoke/$name" > /dev/null 2>&1
+    elif docker compose -f "$PROJECT_ROOT/docker-compose.yml" ps --services --filter status=running 2>/dev/null \
         | grep -qx gotha-viewer; then
         docker compose -f "$PROJECT_ROOT/docker-compose.yml" exec -T gotha-viewer \
             php "/var/www/html/tests/smoke/$name" > /dev/null 2>&1
@@ -126,7 +141,7 @@ php_run() {
         return 127
     fi
 }
-for t in "$SCRIPT_DIR"/tree_*.php; do
+for t in "$SCRIPT_DIR"/tree_*.php "$SCRIPT_DIR"/integrity_*.php; do
     [ -f "$t" ] || continue
     name=$(basename "$t")
     if php_run "$name"; then
