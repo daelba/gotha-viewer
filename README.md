@@ -12,6 +12,8 @@ Viewer sám žádné SPARQL dotazy nesestavuje.
 - **Kontrola integrity dat**: stránka `/check` se šesti read-only kontrolami
   (duplicitní Wikidata ID, vazby partner/rodič, jednosměrná manželství a datumová
   pravidla). QID odkazují do Gotha Wikibase, prázdné kontroly mají vlastní stav.
+  Dlouhá stránka se scroluje v hlavní oblasti a každá kontrola má odkaz na spuštění
+  příslušného SPARQL dotazu v centrálním QLever UI.
 - **Detail rodu**: genealogický strom (vlastní CSS+SVG, žádná externí knihovna),
   hledání osob v reálném čase (scroll + zvýraznění), postraní panel s detaily osoby.
 - **Jazyky**: čeština (výchozí), němčina, angličtina – přepínač vlaječkami.

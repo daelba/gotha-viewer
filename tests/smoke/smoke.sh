@@ -77,6 +77,15 @@ for name in duplicate_wikidata spouse_parent one_way_marriage multiple_births mu
         FAIL=1
     fi
 done
+qlever_count=$(printf '%s' "$integrity_html" | grep -c 'class="integrity-query-link"')
+if [ "$qlever_count" = 6 ]; then
+    echo "  OK   Každá kontrola má odkaz na QLever dotaz"
+else
+    echo "  FAIL Počet QLever odkazů je $qlever_count místo 6"
+    FAIL=1
+fi
+check_grep "Stránka integrity je scrollovatelná v hlavním obsahu" "$BASE/check" '<main class="integrity-page">'
+check_grep "QLever odkaz spustí dotaz" "$BASE/check" '&amp;exec=1'
 check_grep "Kontrola integrity v angličtině" "$BASE/check?lang=en" "Data integrity checks"
 check_grep "Kontrola integrity v němčině" "$BASE/check?lang=de" "Datenintegrität prüfen"
 

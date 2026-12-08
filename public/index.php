@@ -89,8 +89,11 @@ if ($route && $route[0] === 'api' && ($route[1] ?? '') === 'person') {
 if ($route && $route[0] === 'check') {
     $_GET['check'] = '1';
     try {
-        $checks = $api->integrity();
-        $content = View::render('check', ['checks' => $checks]);
+        $report = $api->integrityDetails();
+        $content = View::render('check', [
+            'checks'      => $report['checks'],
+            'qleverLinks' => $report['qlever_links'],
+        ]);
     } catch (ApiException $e) {
         $content = '<p class="flash flash-error">' . e(t('error.endpoint')) . '</p>';
     }

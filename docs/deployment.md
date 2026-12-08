@@ -81,7 +81,9 @@ Výchozí URL je vestavěná v `src/ApiClient.php`; v `.env` lze přepsat klíč
 `API_BASE=https://tools.daelba.eu/gotha/api/v1` (bez koncového lomítka).
 Slovník je v `src/I18n.php`. SPARQL dotazy viewer neskládá – nic dalšího se nemění.
 Stránka `/check` vyžaduje `gotha-api` s endpointem `GET /v1/integrity` (všechny
-kontroly, normalizované QID/data a denní cache). Při nasazování proto nejprve
+kontroly, normalizované QID/data a denní cache). Pro odkazy na spuštění dotazů vyžaduje
+v odpovědi i `meta.qlever_urls` cílené na centrální QLever UI `/gotha`; viewer neskládá
+SPARQL dotazy, jen je přebírá a validuje. Při nasazování proto nejprve
 aktualizujte API a ověřte jeho kontrakt, teprve potom viewer.
 
 ## Kontrola po nasazení

@@ -47,7 +47,7 @@ if (is_string($famId) && preg_match('/^Q[1-9][0-9]*$/', $famId) === 1) {
         </a>
     </header>
 
-    <main>
+    <main<?= $isIntegrity ? ' class="integrity-page"' : '' ?>>
         <?php if (!empty($_SESSION['flash'])): ?>
             <div class="flash flash-notice"><?= e($_SESSION['flash']) ?></div>
             <?php unset($_SESSION['flash']); ?>

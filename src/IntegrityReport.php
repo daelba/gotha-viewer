@@ -53,6 +53,39 @@ final class IntegrityReport
         return $checks;
     }
 
+    /**
+     * Ověří odkazy na předvyplněný dotaz a jeho spuštění v centrálním QLever UI.
+     * @param array<string,mixed> $links
+     * @return array<string,string>
+     */
+    public static function qleverLinks(array $links): array
+    {
+        $normalized = [];
+        foreach (self::CHECKS as $name => $_fields) {
+            $url = $links[$name] ?? null;
+            if (!is_string($url) || filter_var($url, FILTER_VALIDATE_URL) === false) {
+                throw self::invalidResponse();
+            }
+            $uri = parse_url($url);
+            if (
+                !is_array($uri)
+                || ($uri['scheme'] ?? '') !== 'https'
+                || ($uri['host'] ?? '') !== 'qlever.daelba.eu'
+                || ($uri['path'] ?? '') !== '/gotha'
+                || isset($uri['user'], $uri['pass'], $uri['port'], $uri['fragment'])
+            ) {
+                throw self::invalidResponse();
+            }
+            parse_str($uri['query'] ?? '', $params);
+            $query = $params['query'] ?? null;
+            if (!is_string($query) || trim($query) === '' || ($params['exec'] ?? null) !== '1') {
+                throw self::invalidResponse();
+            }
+            $normalized[$name] = $url;
+        }
+        return $normalized;
+    }
+
     private static function invalidResponse(): ApiException
     {
         return new ApiException(

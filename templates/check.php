@@ -1,5 +1,6 @@
 <?php
 /** @var array<string,array<int,array<string,string>>> $checks */
+/** @var array<string,string> $qleverLinks */
 ?>
 <section class="integrity">
     <div class="integrity-heading">
@@ -14,6 +15,9 @@
         <h3 id="integrity-<?= e($name) ?>-title">
             <?= e(t('integrity.' . $name)) ?>
             <span class="integrity-count"><?= e(t('integrity.found')) ?>: <?= count($rows) ?></span>
+            <a class="integrity-query-link" href="<?= e($qleverLinks[$name]) ?>" target="_blank" rel="noopener">
+                <?= e(t('integrity.qlever')) ?> ↗
+            </a>
         </h3>
 
         <?php if ($rows === []): ?>

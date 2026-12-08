@@ -91,12 +91,22 @@ final class ApiClient
     /** @return array<string,array<int,array<string,string>>> */
     public function integrity(): array
     {
+        return $this->integrityDetails()['checks'];
+    }
+
+    /** @return array{checks:array<string,array<int,array<string,string>>>,qlever_links:array<string,string>} */
+    public function integrityDetails(): array
+    {
         $response = $this->get('/integrity');
         $data = $response['data'] ?? null;
         if (!is_array($data)) {
             throw new ApiException(ApiException::KIND_UPSTREAM, 'Neplatná odpověď kontroly integrity z Gotha API.', 502);
         }
-        return IntegrityReport::normalize($data);
+        $qleverUrls = $response['meta']['qlever_urls'] ?? null;
+        return [
+            'checks'       => IntegrityReport::normalize($data),
+            'qlever_links' => IntegrityReport::qleverLinks(is_array($qleverUrls) ? $qleverUrls : []),
+        ];
     }
 
     /** @return array<string,mixed>|null */
