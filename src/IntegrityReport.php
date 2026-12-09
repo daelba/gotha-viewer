@@ -86,6 +86,15 @@ final class IntegrityReport
         return $normalized;
     }
 
+    /** @param mixed $value Čas UTC ze serveru, např. 2026-12-08T20:23:22Z. */
+    public static function generatedAt($value): string
+    {
+        if (!is_string($value) || strlen($value) !== 20 || preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/', $value) !== 1) {
+            throw self::invalidResponse();
+        }
+        return $value;
+    }
+
     private static function invalidResponse(): ApiException
     {
         return new ApiException(

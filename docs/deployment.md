@@ -80,11 +80,11 @@ Viewer se připojuje na **gotha-api** (cachující proxy nad gotha.wikibase.clou
 Výchozí URL je vestavěná v `src/ApiClient.php`; v `.env` lze přepsat klíčem
 `API_BASE=https://tools.daelba.eu/gotha/api/v1` (bez koncového lomítka).
 Slovník je v `src/I18n.php`. SPARQL dotazy viewer neskládá – nic dalšího se nemění.
-Stránka `/check` vyžaduje `gotha-api` s endpointem `GET /v1/integrity` (všechny
-kontroly, normalizované QID/data a denní cache). Pro odkazy na spuštění dotazů vyžaduje
-v odpovědi i `meta.qlever_urls` cílené na centrální QLever UI `/gotha`; viewer neskládá
-SPARQL dotazy, jen je přebírá a validuje. Při nasazování proto nejprve
-aktualizujte API a ověřte jeho kontrakt, teprve potom viewer.
+Stránka `/check` vyžaduje `gotha-api` s endpointem `GET /v1/integrity` (kontroly
+provedené vždy při aktuálním požadavku, bez použití cache a s `Cache-Control: no-store`).
+Pro odkazy na spuštění dotazů vyžaduje v odpovědi i `meta.qlever_urls` cílené na
+centrální QLever UI `/gotha`; viewer neskládá SPARQL dotazy, jen je přebírá a validuje.
+Při nasazování proto nejprve aktualizujte API a ověřte jeho kontrakt, teprve potom viewer.
 
 ## Kontrola po nasazení
 

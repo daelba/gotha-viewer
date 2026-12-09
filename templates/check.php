@@ -1,11 +1,16 @@
 <?php
 /** @var array<string,array<int,array<string,string>>> $checks */
 /** @var array<string,string> $qleverLinks */
+/** @var string $generatedAt */
 ?>
 <section class="integrity">
     <div class="integrity-heading">
         <h2><?= e(t('integrity.title')) ?></h2>
         <p class="muted"><?= e(t('integrity.intro')) ?></p>
+        <p class="muted integrity-generated">
+            <?= e(t('integrity.generated_at')) ?>:
+            <time datetime="<?= e($generatedAt) ?>"><?= e($generatedAt) ?></time>
+        </p>
     </div>
 
     <?php foreach (IntegrityReport::CHECKS as $name => $fields):

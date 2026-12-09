@@ -88,11 +88,13 @@ if ($route && $route[0] === 'api' && ($route[1] ?? '') === 'person') {
 
 if ($route && $route[0] === 'check') {
     $_GET['check'] = '1';
+    header('Cache-Control: no-store');
     try {
         $report = $api->integrityDetails();
         $content = View::render('check', [
             'checks'      => $report['checks'],
             'qleverLinks' => $report['qlever_links'],
+            'generatedAt' => $report['generatedAt'],
         ]);
     } catch (ApiException $e) {
         $content = '<p class="flash flash-error">' . e(t('error.endpoint')) . '</p>';

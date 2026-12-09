@@ -17,10 +17,13 @@ Viewer sám žádné SPARQL dotazy nesestavuje.
 - **Detail rodu**: genealogický strom (vlastní CSS+SVG, žádná externí knihovna),
   hledání osob v reálném čase (scroll + zvýraznění), postraní panel s detaily osoby.
 - **Jazyky**: čeština (výchozí), němčina, angličtina – přepínač vlaječkami.
-- **Cache**: primární cache je v gotha-api (TTL 24 hodin); tlačítko
-  „Aktualizovat data" vede na `/refresh?back=<aktuální cesta>`, která
+- **Cache**: pro rody a osobní údaje je primární cache v gotha-api (TTL 24 hodin);
+  tlačítko „Aktualizovat data" vede na `/refresh?back=<aktuální cesta>`, která
   přesměruje zpět s `?force=1` a to viewer předá do gotha-api (přeskočí cache
-  a uloží čerstvá data).
+  a uloží čerstvá data). **Kontroly `/check` jsou výjimkou**: dotazy se provádějí
+  při každém načtení bez použití cache, takže se opravy dat projeví okamžitě.
+  Stránka uvádí čas jejich vygenerování v UTC; otevřená stránka se v čase sama
+  neobnovuje.
 
 ## Nasazení
 

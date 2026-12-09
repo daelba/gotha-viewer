@@ -59,6 +59,17 @@ check_grep_not() {
     fi
 }
 
+check_no_store() {
+    local desc="$1" url="$2" headers
+    headers=$(curl -fsS -D - --max-time 40 "$url" -o /dev/null)
+    if printf '%s' "$headers" | grep -qi '^Cache-Control:[[:space:]]*no-store'; then
+        echo "  OK   $desc"
+    else
+        echo "  FAIL $desc (chybí Cache-Control: no-store)"
+        FAIL=1
+    fi
+}
+
 echo "== Gotha viewer smoke testy @ $BASE =="
 echo "POZOR: data tečou přes gotha-api; při nezatížené cache mohou některé requesty trvat déle."
 
@@ -68,6 +79,7 @@ check_grep "Úvodní stránka obsahuje tabulku rodů" "$BASE/" "families-table"
 check "Přepnutí jazyka (de) vrací 200" "$BASE/?lang=de"
 
 check "Kontrola integrity vrací 200" "$BASE/check"
+check_no_store "Kontrola integrity se nesmí cachovat" "$BASE/check"
 integrity_html=$(curl -sS --max-time 40 "$BASE/check")
 for name in duplicate_wikidata spouse_parent one_way_marriage multiple_births multiple_deaths birth_after_death; do
     if printf '%s' "$integrity_html" | grep -q "id=\"integrity-$name\""; then

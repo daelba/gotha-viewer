@@ -32,7 +32,8 @@ foreach (IntegrityReport::CHECKS as $name => $_fields) {
         . '&exec=1';
 }
 $qleverLinks = IntegrityReport::qleverLinks($qleverLinks);
-$html = View::render('check', ['checks' => $checks, 'qleverLinks' => $qleverLinks]);
+$generatedAt = IntegrityReport::generatedAt('2026-12-08T20:23:22Z');
+$html = View::render('check', ['checks' => $checks, 'qleverLinks' => $qleverLinks, 'generatedAt' => $generatedAt]);
 $expect(substr_count($html, 'class="integrity-check"') === 6, 'Stránka musí mít šest sekcí.');
 $expect(substr_count($html, 'class="flash integrity-empty"') === 2, 'Dvě prázdné kontroly musí mít prázdný stav.');
 $expect(strpos($html, 'https://gotha-wb.daelba.eu/wiki/Item:Q854') !== false, 'QID musí odkazovat do Gotha Wikibase.');
@@ -42,6 +43,8 @@ $expect(strpos($html, '<script>alert(1)</script>') === false, 'Nikdy se nesmí v
 $expect(substr_count($html, 'class="integrity-query-link"') === 6, 'Každá kontrola musí mít odkaz do QLever UI.');
 $expect(strpos($html, '&amp;exec=1') !== false, 'Odkaz spustí dotaz a HTML escapuje parametry.');
 $expect(strpos($html, 'javascript:') === false, 'Odkaz nesmí povolit JavaScript URL.');
+$expect(strpos($html, 'class="muted integrity-generated"') !== false, 'Stránka musí uvádět čas načtení.');
+$expect(strpos($html, 'datetime="2026-12-08T20:23:22Z"') !== false, 'Čas načtení musí být ve strojovém ISO formátu.');
 
 $_GET['check'] = '1';
 $layout = View::render('layout', ['content' => $html, 'title' => t('integrity.title')]);
@@ -68,6 +71,13 @@ try {
     $expect(false, 'Odkaz bez parametru exec=1 musí být odmítnut.');
 } catch (ApiException $e) {
     $expect($e->kind() === ApiException::KIND_UPSTREAM, 'Chybějící exec=1 musí skončit upstream chybou.');
+}
+
+try {
+    IntegrityReport::generatedAt('2026-12-08');
+    $expect(false, 'Neplatný čas načtení musí být odmítnut.');
+} catch (ApiException $e) {
+    $expect($e->kind() === ApiException::KIND_UPSTREAM, 'Neplatný čas musí skončit upstream chybou.');
 }
 
 $invalid = $data;
