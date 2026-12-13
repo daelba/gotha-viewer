@@ -81,7 +81,7 @@ check "Přepnutí jazyka (de) vrací 200" "$BASE/?lang=de"
 check "Kontrola integrity vrací 200" "$BASE/check"
 check_no_store "Kontrola integrity se nesmí cachovat" "$BASE/check"
 integrity_html=$(curl -sS --max-time 40 "$BASE/check")
-for name in duplicate_wikidata spouse_parent one_way_marriage multiple_births multiple_deaths birth_after_death; do
+for name in duplicate_wikidata spouse_parent one_way_marriage multiple_births multiple_deaths birth_after_death multiple_fathers multiple_mothers female_fathers male_mothers self_parent self_spouse same_father_mother multiple_genders parent_cycle relative_not_person child_born_before_parent child_born_after_mother_death child_long_after_father_death future_births future_deaths extreme_lifespan young_parents old_mothers old_fathers; do
     if printf '%s' "$integrity_html" | grep -q "id=\"integrity-$name\""; then
         echo "  OK   Kontrola integrity obsahuje sekci $name"
     else
@@ -90,10 +90,17 @@ for name in duplicate_wikidata spouse_parent one_way_marriage multiple_births mu
     fi
 done
 qlever_count=$(printf '%s' "$integrity_html" | grep -c 'class="integrity-query-link"')
-if [ "$qlever_count" = 6 ]; then
+if [ "$qlever_count" = 25 ]; then
     echo "  OK   Každá kontrola má odkaz na QLever dotaz"
 else
-    echo "  FAIL Počet QLever odkazů je $qlever_count místo 6"
+    echo "  FAIL Počet QLever odkazů je $qlever_count místo 25"
+    FAIL=1
+fi
+warning_count=$(printf '%s' "$integrity_html" | grep -c 'class="integrity-warning"')
+if [ "$warning_count" = 7 ]; then
+    echo "  OK   Sedm heuristik je označeno jako upozornění"
+else
+    echo "  FAIL Počet upozornění je $warning_count místo 7"
     FAIL=1
 fi
 check_grep "Stránka integrity je scrollovatelná v hlavním obsahu" "$BASE/check" '<main class="integrity-page">'

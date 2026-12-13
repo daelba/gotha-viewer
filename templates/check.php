@@ -1,6 +1,7 @@
 <?php
 /** @var array<string,array<int,array<string,string>>> $checks */
 /** @var array<string,string> $qleverLinks */
+/** @var array<string,string> $severities */
 /** @var string $generatedAt */
 ?>
 <section class="integrity">
@@ -15,10 +16,14 @@
 
     <?php foreach (IntegrityReport::CHECKS as $name => $fields):
         $rows = $checks[$name];
+        $warning = $severities[$name] === 'warning';
     ?>
     <section class="integrity-check" id="integrity-<?= e($name) ?>" aria-labelledby="integrity-<?= e($name) ?>-title">
         <h3 id="integrity-<?= e($name) ?>-title">
             <?= e(t('integrity.' . $name)) ?>
+            <?php if ($warning): ?>
+                <span class="integrity-warning"><?= e(t('integrity.warning')) ?></span>
+            <?php endif; ?>
             <span class="integrity-count"><?= e(t('integrity.found')) ?>: <?= count($rows) ?></span>
             <a class="integrity-query-link" href="<?= e($qleverLinks[$name]) ?>" target="_blank" rel="noopener">
                 <?= e(t('integrity.qlever')) ?> ↗

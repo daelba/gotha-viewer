@@ -9,9 +9,10 @@ Viewer sám žádné SPARQL dotazy nesestavuje.
 
 - **Seznam rodů**: tabulka s textovým filtrem, rychlým náhledem názvů (cs/de/en)
   a odkazem na Wikidata.
-- **Kontrola integrity dat**: stránka `/check` se šesti read-only kontrolami
-  (duplicitní Wikidata ID, vazby partner/rodič, jednosměrná manželství a datumová
-  pravidla). QID odkazují do Gotha Wikibase, prázdné kontroly mají vlastní stav.
+- **Kontrola integrity dat**: stránka `/check` s 25 read-only kontrolami
+  (duplicity, genealogické vztahy, pohlaví a chronologie). Sedm heuristických
+  kontrol je označených jako upozornění k posouzení, nikoli jako jistá chyba.
+  QID odkazují do Gotha Wikibase, prázdné kontroly mají vlastní stav.
   Dlouhá stránka se scroluje v hlavní oblasti a každá kontrola má odkaz na spuštění
   příslušného SPARQL dotazu v centrálním QLever UI.
 - **Detail rodu**: genealogický strom (vlastní CSS+SVG, žádná externí knihovna),
@@ -41,8 +42,9 @@ jako https://gotha-view.daelba.eu (compose projekt `gotha-viewer` v síti `proxy
 - `/` – seznam všech rodů
 - `/family/{QID}` – detail rodu + strom
 - `/check` – kontrola integrity dat ze `GET /gotha/api/v1/integrity`; zobrazuje
-  duplicitní Wikidata ID, partnera jako rodiče, jednosměrná manželství, více
-  dat narození/úmrtí a narození po úmrtí. `?force=1` předá obnovení cache do API.
+  strukturální chyby, duplicity, nesprávné pohlaví a chronologické nálezy.
+  API dodává úrovně v `meta.severities` a viewer sedm heuristik označuje štítkem
+  „Upozornění“. `?force=1` předá obnovení cache do API.
 - `/api/person/{QID}` – JSON detail osoby (AJAX z postranního panelu)
 - `/refresh?back=<cesta>` – přesměruje na `<cesta>?force=1` (bez `back` použije
   Referer, jinak `/`); `force` viewer předá do gotha-api, které přeskočí cache

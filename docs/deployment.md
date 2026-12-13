@@ -94,8 +94,9 @@ Při nasazování proto nejprve aktualizujte API a ověřte jeho kontrakt, teprv
 4. Výběr jazyka (vlaječky) – stránka se překreslí.
 5. „Aktualizovat data" – pošle `?force=1` do gotha-api a znovu načte data.
 
-6. Otevřít `/check` – všech šest sekcí se načte z `gotha-api`; prázdná kontrola má
-   zobrazit stav bez nálezů, QID a Wikidata ID mají fungovat jako odkazy.
+6. Otevřít `/check` – všech 25 sekcí se načte z `gotha-api`; prázdná kontrola má
+   zobrazit stav bez nálezů, sedm heuristik má štítek „Upozornění“, QID a Wikidata
+   ID mají fungovat jako odkazy.
    „Aktualizovat data“ má směřovat zpět na `/check?force=1`.
 
 ## Smoke testy

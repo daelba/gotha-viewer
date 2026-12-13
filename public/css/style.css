@@ -48,6 +48,7 @@ main { padding: 1.2rem; max-width: 100%; flex: 1; min-height: 0; overflow: hidde
 main.integrity-page { overflow-y: auto; }
 .integrity-page .integrity { flex: 0 0 auto; overflow: visible; padding-right: 0; }
 .integrity-query-link { margin-left: .8rem; font-size: .85rem; font-weight: 400; white-space: nowrap; }
+.integrity-warning { display: inline-block; margin-left: .5rem; padding: .05rem .35rem; border: 1px solid #d39e00; border-radius: .2rem; color: #6b4e00; background: #fff3cd; font-size: .75rem; font-weight: 400; }
 .integrity-check .integrity-empty { margin-bottom: 0; }
 .integrity-table-wrap { overflow-x: auto; }
 .integrity-table td { white-space: nowrap; }

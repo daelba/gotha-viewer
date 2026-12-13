@@ -94,7 +94,7 @@ final class ApiClient
         return $this->integrityDetails()['checks'];
     }
 
-    /** @return array{checks:array<string,array<int,array<string,string>>>,qlever_links:array<string,string>,generatedAt:string} */
+    /** @return array{checks:array<string,array<int,array<string,string>>>,qlever_links:array<string,string>,severities:array<string,string>,generatedAt:string} */
     public function integrityDetails(): array
     {
         $response = $this->get('/integrity');
@@ -107,9 +107,11 @@ final class ApiClient
             throw new ApiException(ApiException::KIND_UPSTREAM, 'Neplatná odpověď kontroly integrity z Gotha API.', 502);
         }
         $qleverUrls = $meta['qlever_urls'] ?? null;
+        $severities = $meta['severities'] ?? null;
         return [
             'checks'       => IntegrityReport::normalize($data),
             'qlever_links' => IntegrityReport::qleverLinks(is_array($qleverUrls) ? $qleverUrls : []),
+            'severities'   => IntegrityReport::severities(is_array($severities) ? $severities : []),
             'generatedAt'  => IntegrityReport::generatedAt($meta['generatedAt'] ?? null),
         ];
     }

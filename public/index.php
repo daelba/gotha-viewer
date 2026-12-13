@@ -94,6 +94,7 @@ if ($route && $route[0] === 'check') {
         $content = View::render('check', [
             'checks'      => $report['checks'],
             'qleverLinks' => $report['qlever_links'],
+            'severities'  => $report['severities'],
             'generatedAt' => $report['generatedAt'],
         ]);
     } catch (ApiException $e) {
