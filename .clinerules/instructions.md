@@ -5,4 +5,4 @@
 - Komentáře a dokumentaci piš včeštině. Vždy pečlivě zkontroluj diakritiku.
 
 # Deploy
-- Pro nasazení aktuální verze spouštěj `make deploy`.
+- Produkční Docker stack nasazuj podle `docs/deployment.md` pomocí `make up`; `make deploy` je rsync varianta na hosta.

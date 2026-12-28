@@ -54,11 +54,23 @@ final class TreeBuilder
             }
         }
 
-        // seřaď děti v každé rodině podle data narození
+        // Seřaď děti podle data narození; neznámá data jsou na konci a shodná podle QID.
+        $compareChildren = static function (string $a, string $b) use ($byId): int {
+            $aBirth = $byId[$a]['birth'] ?? null;
+            $bBirth = $byId[$b]['birth'] ?? null;
+            if (($aBirth === null) !== ($bBirth === null)) {
+                return $aBirth === null ? 1 : -1;
+            }
+            if ($aBirth !== null && $bBirth !== null) {
+                $cmp = strcmp($aBirth, $bBirth);
+                if ($cmp !== 0) {
+                    return $cmp;
+                }
+            }
+            return strcmp($a, $b);
+        };
         foreach ($unions as &$u) {
-            usort($u['c'], static function (string $a, string $b) use ($byId): int {
-                return strcmp($byId[$a]['birth'] ?? '9999', $byId[$b]['birth'] ?? '9999');
-            });
+            usort($u['c'], $compareChildren);
         }
         unset($u);
 
@@ -255,6 +267,29 @@ final class TreeBuilder
             $unionFamilyMap[$ui] = count($families) - 1;
         }
 
+        // Chronologie svazků téhož rodiče se odvozuje od prvního dítěte, nikoli
+        // od pořadí, ve kterém bottom-up průchod rodiny zpracoval.
+        $familyUnion = [];
+        foreach ($unionFamilyMap as $ui => $fi) {
+            $familyUnion[$fi] = $ui;
+        }
+        $compareUnionFamilies = static function (int $a, int $b) use ($familyUnion, $unions, $compareChildren): int {
+            $aChildren = $unions[$familyUnion[$a]]['c'];
+            $bChildren = $unions[$familyUnion[$b]]['c'];
+            $aFirst = $aChildren[0] ?? null;
+            $bFirst = $bChildren[0] ?? null;
+            if (($aFirst === null) !== ($bFirst === null)) {
+                return $aFirst === null ? 1 : -1;
+            }
+            if ($aFirst !== null && $bFirst !== null) {
+                $cmp = $compareChildren($aFirst, $bFirst);
+                if ($cmp !== 0) {
+                    return $cmp;
+                }
+            }
+            return strcmp((string) $familyUnion[$a], (string) $familyUnion[$b]);
+        };
+
         // y-souřadnice: bottom-up (rodiče vyšší než děti)
         // spočítej hloubku každé rodiny = 1 + max(hloubka dětí)
         // Cross-role osoby (incest, $crossRolePids) se přeskočí: jejich primární svazek
@@ -342,8 +377,9 @@ final class TreeBuilder
 
         // x-souřadnice: top-level zleva doprava, pak rekurzivně potomky
         $pos = []; // fi => ['x'=>int,'y'=>int]
+        $leafSlots = []; // cid => x vypočtené ve stejném průchodu jako pozice podstromů
         $cursor = 0;
-        $assign = static function (int $fi, int $xStart, int $yBase) use (&$assign, &$pos, &$cursor, $families, $unions, $unionFamilyMap, $calcWidth, $calcDepth): void {
+        $assign = static function (int $fi, int $xStart, int $yBase) use (&$assign, &$pos, &$cursor, &$leafSlots, $families, $unions, $unionFamilyMap, $calcWidth, $calcDepth, $compareUnionFamilies): void {
             $w = $calcWidth($fi);
             $famX = $xStart + intdiv($w, 2);
             // y: kořeny nahoře → hluboké rodiny větší y. Pro jednoduchost použijeme inverzní hloubku.
@@ -365,11 +401,13 @@ final class TreeBuilder
                         $childFis[] = $unionFamilyMap[$ui];
                     }
                 }
+                usort($childFis, $compareUnionFamilies);
                 foreach ($childFis as $childFi) {
                     $assign($childFi, $cx, $yBase + 1);
                     $cx += $calcWidth($childFi);
                 }
                 if (!$childFis) {
+                    $leafSlots[$cid] = $cx;
                     $cx++;
                 }
             }
@@ -405,9 +443,9 @@ final class TreeBuilder
         $people = [];
         $familiesOut = [];
 
-        // Primární rodina dané osoby: preferuj svazek se známým partnerem (m != null).
-        // Např. Q852 je rodičem ve svazku Q852|Q851 (8 dětí) i ve "vedlejším" Q852|NULL (dítě Q973
-        // z nemanželského vztahu). Bez preference by se Q852 přiřadil k fiktivnímu svazku s nižší y.
+        // Primární rodina dané osoby: preferuj svazek s partnerem a dětmi, u více
+        // manželství chronologicky poslední. Bez preference by se např. Q852 přiřadil
+        // k fiktivnímu jednorodičovému svazku Q852|NULL místo k Q852|Q851.
         $primaryUnion = [];
         foreach ($families as $fi => $fam) {
             foreach (['f', 'm'] as $role) {
@@ -419,11 +457,19 @@ final class TreeBuilder
                     $primaryUnion[$pid] = $fi;
                     continue;
                 }
-                // preferuj svazek s partnerem (oba f/m non-null) před osamělým
+                // Preferuj svazek s partnerem a dětmi. U více manželství je primární
+                // chronologicky poslední svazek; starší svazky a jejich děti zůstanou vlevo.
                 $cur = $families[$primaryUnion[$pid]];
                 $curHasPartner = $cur['f'] !== null && $cur['m'] !== null;
                 $newHasPartner = $fam['f'] !== null && $fam['m'] !== null;
-                if (!$curHasPartner && $newHasPartner) {
+                $curHasChildren = ($cur['c'] ?? []) !== [];
+                $newHasChildren = ($fam['c'] ?? []) !== [];
+                if ($newHasPartner && (
+                    !$curHasPartner
+                    || ($newHasChildren && !$curHasChildren)
+                    || ($newHasChildren === $curHasChildren
+                        && $compareUnionFamilies($fi, $primaryUnion[$pid]) > 0)
+                )) {
                     $primaryUnion[$pid] = $fi;
                 }
             }
@@ -463,12 +509,12 @@ final class TreeBuilder
                     $famOut['x'] = $familiesOut[$prim]['x'] + 2;
                 } else {
 
-                    // multi-marriage (obě f/m non-null): fam stojí na STEJNÉ generaci jako primární.
-                    // Partnera vedlejšího svazku (typicky druhá žena) umístíme BEZPROSTŘEDNĚ VEDLE
-                    // společného rodiče — na stranu, kde už primární partner nestojí (u muže: pokud je
-                    // primární žena vpravo, druhá žena na x=primX-1, čára pak vede z levé hrany jeho boxu).
-                    // Nejedná se o dup: rodič (Q1092) zůstává jediný box; obě jeho manželky ho obklopejí
-                    // zleva a zprava jako sourozenci v mezigeneraci. => nepřekrývající se čáry.
+                    // Multi-marriage (obě f/m non-null): fam stojí na STEJNÉ generaci jako primární.
+                    // Partnera staršího svazku umístíme BEZPROSTŘEDNĚ VEDLE společného rodiče
+                    // na stranu, kde primární partner nestojí (u muže: pokud je primární žena
+                    // vpravo, starší žena na x=primX-1 a čára vede z levé hrany jeho boxu).
+                    // Nejedná se o dup: rodič zůstává jediný box a oba partneři ho obklopují
+                    // zleva a zprava v chronologickém pořadí svazků.
                     $famOut['y'] = $primY;
                     $primX = $familiesOut[$prim]['x'];
                     $primFam = $familiesOut[$prim];
@@ -515,6 +561,32 @@ final class TreeBuilder
         }
 
 
+        // Partner bez dětí stojí přednostně vpravo. Je-li tam primární partner,
+        // použije volnou levou stranu, aby manželská čára neprocházela přes jeho box.
+        $freePartnerX = static function (array $p) use (&$people): int {
+            $occupiedAt = static function (int $x) use ($p, &$people): bool {
+                foreach ($people as $po) {
+                    if ($po['y'] === $p['y'] && $po['x'] === $x) {
+                        return true;
+                    }
+                }
+                return false;
+            };
+            $right = $p['x'] + 1;
+            if (!$occupiedAt($right)) {
+                return $right;
+            }
+            $left = $p['x'] - 1;
+            if ($left >= 0 && !$occupiedAt($left)) {
+                return $left;
+            }
+            $tx = $right;
+            while ($occupiedAt($tx)) {
+                $tx++;
+            }
+            return $tx;
+        };
+
         // 1b. průchod: partneři bez společných dětí ($spouseMap) — stojí vedle svého partnera
         // na stejné y. Musí běžet PŘED 2. průchodem, jinak by např. snacha (Q1097) šla
         // za svou švagrovou (Q1100=Friederike) — viz Q12.
@@ -531,19 +603,7 @@ final class TreeBuilder
                 continue;
             }
             $p = $people[$rootPid];
-            $tx = $p['x'] + 1;
-            $occupied = true;
-            while ($occupied) {
-                $occupied = false;
-                foreach ($people as $po) {
-                    if ($po['y'] === $p['y'] && $po['x'] === $tx) {
-                        $tx++;
-                        $occupied = true;
-                        break;
-                    }
-                }
-            }
-            $people[$sid] = ['x' => $tx, 'y' => $p['y'], 'union' => null];
+            $people[$sid] = ['x' => $freePartnerX($p), 'y' => $p['y'], 'union' => null];
         }
 
         // 2. průchod: děti bez vlastní rodiny — stojí pod rodiči (na y+1).
@@ -570,12 +630,22 @@ final class TreeBuilder
             }
             $childY = $baseY + 1;
 
+            $secondaryUnion = false;
+            foreach (array_filter([$fam['f'], $fam['m']]) as $pid) {
+                if (($primaryUnion[$pid] ?? $fi) !== $fi) {
+                    $secondaryUnion = true;
+                    break;
+                }
+            }
             $childX = $x - intdiv(max(0, count($fam['c']) - 1), 2);
             foreach ($fam['c'] as $cid) {
                 if (isset($people[$cid])) {
                     continue; // už má pozici (je f/m ve vlastní rodině)
                 }
-                $tx = max(0, $childX);
+                // Vedlejší svazek použije přímo slot z průchodu, který umístil i podstromy
+                // sourozenců. Primární svazek navíc drží děti pod svou opravenou pozicí.
+                $slotX = $leafSlots[$cid] ?? $childX;
+                $tx = max(0, $secondaryUnion ? $slotX : max($childX, $slotX));
                 // najdi nejbližší volnou buňku vpravo na tomto řádku
                 $occupied = true;
                 while ($occupied) {
@@ -635,20 +705,7 @@ final class TreeBuilder
                 continue;
             }
             $p = $people[$rootPid];
-            $tx = $p['x'] + 1;
-            // najdi volné místo na stejném řádku
-            $occupied = true;
-            while ($occupied) {
-                $occupied = false;
-                foreach ($people as $po) {
-                    if ($po['y'] === $p['y'] && $po['x'] === $tx) {
-                        $tx++;
-                        $occupied = true;
-                        break;
-                    }
-                }
-            }
-            $people[$sid] = ['x' => $tx, 'y' => $p['y'], 'union' => null];
+            $people[$sid] = ['x' => $freePartnerX($p), 'y' => $p['y'], 'union' => null];
         }
         // zbylé singles: mřížka doprava
         $singleX = $cursor + 2;
